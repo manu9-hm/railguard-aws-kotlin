@@ -1,0 +1,33 @@
+# Secrets & local configuration
+backend/.env
+**/.env
+*.pem
+*.key
+android/local.properties
+local.properties
+
+# AWS SAM & Python
+backend/.aws-sam/
+.aws-sam/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+samconfig.toml
+
+# Android & Gradle
+android/.gradle/
+.gradle/
+android/build/
+android/app/build/
+build/
+captures/
+*.apk
+*.aab
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

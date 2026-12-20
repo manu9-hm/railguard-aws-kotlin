@@ -1,0 +1,123 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: RailGuard AWS SAM Backend
+
+Parameters:
+  RailCoreApiKey:
+    Type: String
+    NoEcho: true
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Timeout: 30
+    MemorySize: 256
+    Environment:
+      Variables:
+        TRIPS_TABLE: !Ref TripsTable
+        TRAIN_CACHE_TABLE: !Ref TrainCacheTable
+        RAILCORE_API_KEY: !Ref RailCoreApiKey
+
+Resources:
+  TripsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: trip_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: trip_id
+          KeyType: HASH
+
+  TrainCacheTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: train_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: train_key
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  RailGuardApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hello_world/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainCacheTable
+      Events:
+        HealthCheck:
+          Type: Api
+          Properties:
+            Path: /health
+            Method: get
+        ValidateTrainQuery:
+          Type: Api
+          Properties:
+            Path: /trains/validate
+            Method: get
+        GetTrainSchedule:
+          Type: Api
+          Properties:
+            Path: /trains/{train_number}
+            Method: get
+        CreateTrip:
+          Type: Api
+          Properties:
+            Path: /trips
+            Method: post
+        ListTrips:
+          Type: Api
+          Properties:
+            Path: /trips
+            Method: get
+        GetTrip:
+          Type: Api
+          Properties:
+            Path: /trips/{trip_id}
+            Method: get
+        GetLegAlternatives:
+          Type: Api
+          Properties:
+            Path: /trips/{trip_id}/legs/{leg_index}/alternatives
+            Method: get
+        SimulateDelay:
+          Type: Api
+          Properties:
+            Path: /trips/{trip_id}/simulate-delay
+            Method: post
+        SelectRoute:
+          Type: Api
+          Properties:
+            Path: /trips/{trip_id}/select-route
+            Method: post
+
+  WatchdogPollerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hello_world/
+      Handler: poller.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainCacheTable
+      Events:
+        PollSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+
+Outputs:
+  ApiEndpoint:
+    Description: "API Gateway endpoint URL for Prod stage"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
