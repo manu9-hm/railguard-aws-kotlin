@@ -26,16 +26,13 @@ RailGuard eliminates guesswork on multi-leg Indian Railways journeys by validati
 
 ```mermaid
 flowchart LR
-    App["Android App (Kotlin + Jetpack Compose)"] -->|"HTTPS JSON (Retrofit + OkHttp)"| APIGW["API Gateway (/Prod, ap-southeast-2)"]
-    APIGW --> ApiFn["RailGuardApiFunction (Python 3.13 Lambda)"]
-    ApiFn --> TripsDB["DynamoDB TripsTable (PAY_PER_REQUEST)"]
-    ApiFn --> CacheDB["DynamoDB TrainCacheTable (TTL Cache)"]
-    ApiFn -->|"X-RailCore-Key"| RailCore["RailCore Live API (ir.railcore.tech/v1)"]
-
-    EB["Amazon EventBridge (rate 5 minutes)"] --> PollerFn["WatchdogPollerFunction (Python 3.13 Lambda)"]
-    PollerFn --> TripsDB
-    PollerFn --> CacheDB
-    PollerFn -->|"Today IST Legs Only"| RailCore
+    A[Kotlin + Jetpack Compose<br/>Android App] -->|HTTPS REST| B[API Gateway<br/>/Prod · ap-southeast-2]
+    B --> C[RailGuardApiFunction<br/>Python 3.13 Lambda]
+    C --> D[(DynamoDB<br/>TripsTable & TrainCacheTable)]
+    C --> E[RailCore Live API<br/>ir.railcore.tech/v1]
+    F[EventBridge<br/>5-min Rate Schedule] --> G[WatchdogPollerFunction<br/>Python 3.13 Lambda]
+    G --> D
+    G --> E
 ```
 
 ---
